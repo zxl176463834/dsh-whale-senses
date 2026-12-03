@@ -1,13 +1,13 @@
 /**
  * dsh-whale-senses — Client 半边。
  *
- * 设置页「鲸的感官」：眼 / 耳 / 口 三个页签。
+ * 设置页「墨鲸感官」：眼 / 耳 / 口 三个页签。
  *   眼：选摄像头、分辨率、镜像、画面参数（值域从设备读，不再硬编码）、预览、拍一张
  *   耳：语音输入（2026-11-11 从 dsh-voice-panel 搬入：识别、快捷键、唤醒词都在这一个插件里）
  *   口：本地 IndexTTS 朗读（2026-10-29 从 dsh-voice-out 搬进来，路由 /voice/*）
  *   对话页还有一颗朗读小药丸（原 dsh-voice-out 的 Pill），可拖动、会记住位置。
  *
- * 眼、耳、口现在都在一个插件里，设置页能看到「鲸的感官」和「语音输入（耳）」两节。
+ * 眼、耳、口现在都在一个插件里，设置页能看到「墨鲸感官」和「语音输入（耳）」两节。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-whale-senses',
@@ -578,7 +578,7 @@ window.__ModuleLoader__.load({
 
     // ---------------- 耳 ----------------
     // 耳：语音输入的设置全在下面这个面板里（2026-11-11 从 dsh-voice-panel 并进来）。
-    // 原来「设置 → 语音输入」是单独一节，现在只剩「鲸的感官 → 耳」这一个入口。
+    // 原来「设置 → 语音输入」是单独一节，现在只剩「墨鲸感官 → 耳」这一个入口。
     function Ears() {
       const VoicePanel = VoiceInput && VoiceInput.Panel
       if (!VoicePanel) return h('div', { style: { color: T.dim, fontSize: 13 } }, '语音输入模块没加载起来')
@@ -677,7 +677,7 @@ window.__ModuleLoader__.load({
             h('button', { style: smallBtn, disabled: busy, onClick: () => save({ shotRoot }) }, '保存'),
           ),
           h('div', { style: { color: T.dim, fontSize: 11, marginTop: 6, lineHeight: 1.6 } },
-            '截图和临时文件放这儿。留空 = 落到 ~/.dsh/hands-shots。'),
+            '截图和临时文件放这儿。填你自己的工作区路径，点开才方便。'),
         ),
         h('div', { style: card },
           h('span', { style: label }, '打开程序'),
@@ -740,7 +740,7 @@ window.__ModuleLoader__.load({
     function splitSentences(text, maxChars = 40) {
       const s = String(text || '').trim()
       if (!s) return []
-      // 第一刀：句末标点（按句号或一小段切分，别贪心拼到 40 字）
+      // 第一刀：句末标点（2026-10-29：「按句号或者一小段分」，别再贪心拼到 40 字）
       const rough = s.split(/(?<=[。！？!?…；;\n])/).map((p) => p.trim()).filter(Boolean)
       const merged = []
       for (const seg of rough) {
@@ -1218,7 +1218,7 @@ window.__ModuleLoader__.load({
           const res = await fetch(VOICE_OUT + '/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: '这是一段试听。' }),
+            body: JSON.stringify({ text: '我是墨鲸，这是试听。' }),
           })
           if (!res.ok) {
             const j = await res.json().catch(() => ({}))
@@ -1378,7 +1378,7 @@ window.__ModuleLoader__.load({
 
       return h('div', { style: { color: T.text, fontSize: 13 } },
         h('div', { style: { ...row, justifyContent: 'space-between', marginBottom: 10 } },
-          h('div', { style: { fontSize: 15, fontWeight: 600 } }, '鲸的感官'),
+          h('div', { style: { fontSize: 15, fontWeight: 600 } }, '墨鲸感官'),
           h('div', { style: { color: T.dim, fontSize: 11 } }, ver ? 'v' + ver : ''),
         ),
         h('div', { style: { ...row, marginBottom: 12, borderBottom: '1px solid ' + T.line, paddingBottom: 8 } },
@@ -1566,7 +1566,7 @@ window.__ModuleLoader__.load({
       return normalizePhrase(text).replace(/[莫默末沫陌]/g, '墨')
     }
 
-    /** 唤醒词候选：完整词 + 若它本身是重复（小鲸小鲸）也接受单份（小鲸），防止分段把词切碎。 */
+    /** 唤醒词候选：完整词 + 若它本身是重复（小墨小墨）也接受单份（小墨），防止分段把词切碎。 */
     function wakeCandidates(word) {
       const full = normalizeForWake(word)
       const list = new Set()
@@ -1619,7 +1619,7 @@ window.__ModuleLoader__.load({
 
     // ---- 配置共享（面板改完，快捷键组件立刻生效） ----
     const configStore = (() => {
-      let value = { hotkey: DEFAULT_HOTKEY, enabled: true, autoSend: false, polish: false, wakeEnabled: false, wakeWord: '小鲸，小鲸' }
+      let value = { hotkey: DEFAULT_HOTKEY, enabled: true, autoSend: false, polish: false, wakeEnabled: false, wakeWord: '小墨，小墨' }
       const listeners = new Set()
       return {
         get: () => value,
@@ -1870,7 +1870,7 @@ window.__ModuleLoader__.load({
       const [globalDraft, setGlobalDraft] = React.useState(configStore.get().globalHotkey || '')
       const [silenceDraft, setSilenceDraft] = React.useState(String(configStore.get().silenceStopMs ?? 1000))
       const [autoSendDelayDraft, setAutoSendDelayDraft] = React.useState(String(configStore.get().autoSendDelayMs ?? 1000))
-      const [wakeWordDraft, setWakeWordDraft] = React.useState(configStore.get().wakeWord || '小鲸，小鲸')
+      const [wakeWordDraft, setWakeWordDraft] = React.useState(configStore.get().wakeWord || '小墨，小墨')
       const [captureTarget, setCaptureTarget] = React.useState('')
       const [devices, setDevices] = React.useState([])
       const [notice, setNotice] = React.useState('')
@@ -1912,14 +1912,14 @@ window.__ModuleLoader__.load({
           setGlobalDraft(next.globalHotkey || '')
           setSilenceDraft(String(next.silenceStopMs ?? 1000))
           setAutoSendDelayDraft(String(next.autoSendDelayMs ?? 1000))
-          setWakeWordDraft(next.wakeWord || '小鲸，小鲸')
+          setWakeWordDraft(next.wakeWord || '小墨，小墨')
         })
         setConfig(configStore.get())
         setDraft(configStore.get().hotkey || DEFAULT_HOTKEY)
         setGlobalDraft(configStore.get().globalHotkey || '')
         setSilenceDraft(String(configStore.get().silenceStopMs ?? 1000))
         setAutoSendDelayDraft(String(configStore.get().autoSendDelayMs ?? 1000))
-        setWakeWordDraft(configStore.get().wakeWord || '小鲸，小鲸')
+        setWakeWordDraft(configStore.get().wakeWord || '小墨，小墨')
         return () => {
           clearInterval(timer)
           unsubscribe()
@@ -2704,7 +2704,7 @@ window.__ModuleLoader__.load({
         if (!normalized) return
         const voiceOut = window.__dshVoiceOut
         const speaking = !!(voiceOut && typeof voiceOut.isSpeaking === 'function' && voiceOut.isSpeaking())
-        const wakeWordCfg = (configRef.current && configRef.current.wakeWord) || '小鲸，小鲸'
+        const wakeWordCfg = (configRef.current && configRef.current.wakeWord) || '小墨，小墨'
         const session = wakeSessionRef.current
 
         // 听写会话里只认「一字不差」的控制词，避免把「我们继续吧」这种话吞掉
@@ -2767,8 +2767,8 @@ window.__ModuleLoader__.load({
           setState({ phase: 'idle', level: 0, message: '' })
           return
         }
-        // 听写时把同音误识纠正成唤醒词里的人名，其余原样
-        const cleaned = String(text).replace(/小[京惊经]/g, '小鲸')
+        // 听写时把「小莫/小默」按人名纠正成「小墨」，其余原样
+        const cleaned = String(text).replace(/小[莫默]/g, '小墨')
         // 只说唤醒词本身（重复喊）不往草稿里塞
         let rest = normalizeForWake(cleaned)
         for (const candidate of wakeCandidates(wakeWordCfg)) {
@@ -2989,7 +2989,7 @@ window.__ModuleLoader__.load({
         const slots = ctx.get ? ctx.get('slots') : ctx.slots
         if (!slots) return
         slots.inject('settings.section', () => slots.register(
-          { name: 'settings.section', id: 'mo-senses', order: 24, label: '鲸的感官' },
+          { name: 'settings.section', id: 'mo-senses', order: 24, label: '墨鲸感官' },
           () => h(Panel),
         ))
         // 会话桥：composer 那个 slot 是 session 作用域，只借它拿 sessionId

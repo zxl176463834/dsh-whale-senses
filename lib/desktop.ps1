@@ -1,4 +1,4 @@
-# dsh-mo-senses / desktop.ps1
+# dsh-whale-senses / desktop.ps1
 # Desktop presence probe for the emotion engine.
 # Prints ONE line of JSON: how long since the last keyboard/mouse input,
 # plus the current foreground window (process name + title).

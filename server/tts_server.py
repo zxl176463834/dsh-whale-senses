@@ -9,24 +9,15 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-APP_DIR = os.environ.get("VOICE_OUT_APP", "")
-
-# 「口」需要一个本机 TTS 引擎目录（你装的那份，不在本仓库里）。
-# 没配就直接退出并说清楚，别在 os.chdir 那里抛一个看不懂的异常。
-if not APP_DIR:
-    sys.stderr.write("[tts] 未配置 TTS 引擎目录。请设置环境变量 VOICE_OUT_APP 指向你的 TTS 程序目录（含 checkpoints）。\n")
-    sys.exit(2)
-if not os.path.isdir(APP_DIR):
-    sys.stderr.write("[tts] TTS 引擎目录不存在：%s\n" % APP_DIR)
-    sys.exit(2)
+APP_DIR = os.environ.get("VOICE_OUT_APP", r"D:\dswork\tools\voice-out")
 CKPT = os.path.join(APP_DIR, "checkpoints")
 
-# —— 引擎选择：qwen3tts（默认）或 indextts（旧）——
+# —— 引擎选择：qwen3tts（2026-10-30 定）或 indextts（旧）——
 ENGINE = os.environ.get("VOICE_OUT_ENGINE", "qwen")
-QWEN_ROOT = os.environ.get("VOICE_OUT_QWEN_ROOT", "")
-QWEN_MODEL = os.environ.get("VOICE_OUT_QWEN_MODEL", "")
+QWEN_ROOT = os.environ.get("VOICE_OUT_QWEN_ROOT", r"D:\dswork\tools\qwen3tts\qwen-tts-webui-main")
+QWEN_MODEL = os.environ.get("VOICE_OUT_QWEN_MODEL", r"D:\dswork\tools\qwen3tts\Qwen3-TTS-12Hz-1.7B-VoiceDesign")
 # VoiceDesign 是"每句现场设计一个新音色"，VoiceClone 才是复刻固定音色——后者要 Base 模型
-QWEN_BASE_MODEL = os.environ.get("VOICE_OUT_QWEN_BASE", "")
+QWEN_BASE_MODEL = os.environ.get("VOICE_OUT_QWEN_BASE", r"D:\dswork\tools\qwen3tts\Qwen3-TTS-12Hz-1.7B-Base")
 DEFAULT_INSTRUCT = os.environ.get("VOICE_OUT_INSTRUCT", "")
 
 os.chdir(APP_DIR)
@@ -110,8 +101,8 @@ def load_model(engine=None):
             use_cuda_graph=False,
         )
     else:
-        from indextts.infer_v2_5 import IndexTTS2
-        STATE["tts"] = IndexTTS2(cfg_path=os.path.join(CKPT, "config.yaml"), model_dir=CKPT, use_bf16=True)
+        # 2026-11-21：indextts 已从本机删除，只保留 qwen3tts
+        raise RuntimeError("引擎 indextts 已下线（目录已删），请把 engine 设为 qwen")
     STATE["loaded_engine"] = eng
     STATE["loaded_at"] = time.time()
     STATE["error"] = ""
@@ -190,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = self._body()
                 if isinstance(body.get("idleMinutes"), (int, float)):
                     STATE["idle_min"] = max(1.0, min(180.0, float(body["idleMinutes"])))
-                if isinstance(body.get("engine"), str) and body["engine"].lower() in ("qwen", "indextts"):
+                if isinstance(body.get("engine"), str) and body["engine"].lower() == "qwen":
                     STATE["engine"] = body["engine"].lower()
                 self._json(200, {"ok": True, "idleMinutes": STATE["idle_min"], "engine": STATE["engine"]})
                 return
@@ -205,13 +196,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not text:
                     self._json(400, {"ok": False, "error": "text 为空"})
                     return
-                voice = str(body.get("voice") or "examples/voice_09.wav")
+                voice = str(body.get("voice") or r"D:\dswork\voice\Jingyu-1.5\voice\reference-cpianci.wav")
                 if not os.path.isabs(voice):
                     voice = os.path.join(APP_DIR, voice)
                 speed = float(body.get("speed") or 1.0)
                 happy = float(body.get("happy") or 0.0)
                 calm = float(body.get("calm") or 0.0)
-                out = os.path.join(APP_DIR, "..", "_cache", "vo_%d.wav" % int(time.time() * 1000))
+                out = os.path.join(APP_DIR, "vo_%d.wav" % int(time.time() * 1000))
                 out = os.path.abspath(out)
                 engine = str(body.get("engine") or STATE.get("engine") or ENGINE).lower()
                 instruct = str(body.get("instruct") or DEFAULT_INSTRUCT or "")
@@ -233,12 +224,16 @@ class Handler(BaseHTTPRequestHandler):
                         import soundfile as sf
 
                         def _gen(t):
+                            # 按字数估算 codec token 上限，防止模型不吐 EOS 时无限生成
+                            mt = max(200, min(1500, len(t) * 7 + 150))
                             if use_clone:
                                 w, s = tts.generate_voice_clone(
-                                    text=t, ref_audio=ref_wav, ref_text=ref_text, language="Chinese")
+                                    text=t, ref_audio=ref_wav, ref_text=ref_text, language="Chinese",
+                                    max_new_tokens=mt)
                                 return w[0], s
                             w, s = tts.generate_voice_design(
-                                text=t, instruct=instruct, language="Chinese")
+                                text=t, instruct=instruct, language="Chinese",
+                                max_new_tokens=mt)
                             return w[0], s
 
                         if body.get("precise"):
